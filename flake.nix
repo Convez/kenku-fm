@@ -1,10 +1,7 @@
 {
-  description = "Kenku FM — Electron dev shell (Node 22 + Electron runtime libs)";
+  description = "Kenku FM — Electron dev shell (Node 22 toolchain)";
 
   inputs = {
-    # Pinned to the nixpkgs revision used when this shell was written.
-    # electron there is 45.x, NOT the 37.x this app pins (castlabs 37.6.0+wvcus),
-    # so ELECTRON_OVERRIDE_DIST_PATH is intentionally not wired up. See docs/nix.md.
     nixpkgs.url = "github:NixOS/nixpkgs/2786a2a72088ecf32aea5b3ec52099e6a7cff78f";
   };
 
@@ -17,72 +14,44 @@
         "aarch64-darwin"
       ];
 
-      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      forAllSystems = f:
+        nixpkgs.lib.genAttrs systems
+          (system: f nixpkgs.legacyPackages.${system});
 
-      # Toolchain shared by default and ci shells.
       # Node 22 because Electron 37 bundles Node 22; a newer system Node breaks
-      # native deps (zlib-sync, @livekit/rtc-node, @snazzah/davey) via ABI mismatch.
+      # native deps (zlib-sync, @livekit/rtc-node, @snazzah/davey) via ABI
+      # mismatch. gcc provides gcc, g++ and c++.
       commonInputs = pkgs:
         [
           pkgs.nodejs_22
           pkgs.yarn # 1.22.x
           pkgs.python3 # node-gyp
           pkgs.gnumake
-          pkgs.gcc # provides gcc, g++ and c++ wrappers
+          pkgs.gcc
           pkgs.pkg-config
           pkgs.git
         ]
-        ++ pkgs.lib.optionals pkgs.stdenv.isLinux [
-          # Headless smoke tests
+        ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
           pkgs.xvfb-run
           pkgs.xvfb
         ];
 
-      # Shared libraries the Electron binary dlopen()s at runtime.
-      electronLibs = pkgs:
-        pkgs.lib.optionals pkgs.stdenv.isLinux (with pkgs; [
-          xorg.libX11
-          xorg.libxkbfile
-          libsecret
-          glib
-          nss
-          nspr
-          cups
-          alsa-lib
-          dbus
-          expat
-          libdrm
-          mesa
-          libgbm
-          xorg.libxcb
-          xorg.libXcomposite
-          xorg.libXdamage
-          xorg.libXext
-          xorg.libXfixes
-          xorg.libXrandr
-          xorg.libXtst
-          at-spi2-atk
-          at-spi2-core
-          cairo
-          pango
-          gdk-pixbuf
-        ]);
-
       mkShell = pkgs: extraEnv: pkgs.mkShell ({
-        buildInputs = commonInputs pkgs ++ electronLibs pkgs;
+        buildInputs = commonInputs pkgs;
 
-        # mkShell does not export this itself; Electron needs it to dlopen the
-        # X11/GBM/NSS libraries above when launched outside a desktop session.
-        LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (electronLibs pkgs);
-
+        # Runtime note: the Castlabs Electron binary is linked against the host
+        # glibc. Exporting nix-store libraries through LD_LIBRARY_PATH mixes
+        # glibc versions and breaks loading (e.g. GLIBC_2.44 not found), so the
+        # shell intentionally does not do that. On a non-NixOS server install
+        # the Electron system libraries (GTK3, NSS, ALSA, CUPS, X11, GBM) or run
+        # the app in a container. On NixOS use programs.nix-ld or steam-run.
         shellHook = ''
           echo "kenku-fm dev shell"
           echo "  node $(node --version)  yarn $(yarn --version)"
           if [ "$(uname -s)" = Linux ]; then
-            echo "  electron runtime libs: on LD_LIBRARY_PATH (nixpkgs electron ${pkgs.electron.version})"
             echo "  headless: xvfb-run -a yarn start -- --no-sandbox"
           fi
-          echo "  note: electron itself is NOT overridden; 'yarn start' downloads the castlabs 37.6.0+wvcus build"
+          echo "  note: electron is not overridden; 'yarn start' uses the castlabs 37.6.0+wvcus build"
         '';
       } // extraEnv);
 

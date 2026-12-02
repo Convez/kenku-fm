@@ -41,12 +41,18 @@ There is no display on a server, so run under Xvfb:
 
 ```bash
 xvfb-run -a yarn start -- --no-sandbox
+xvfb-run -a "./out/Kenku FM-linux-x64/kenku-fm" --no-sandbox
 ```
 
-`--no-sandbox` is needed because the Nix store paths and the Chromium sandbox
-do not mix well in containers; drop it on a normal desktop. The shell exports
-`LD_LIBRARY_PATH` with libX11, libxkbcommon, NSS, GBM/mesa, ALSA, CUPS,
-at-spi and friends, which is what Electron needs before it can open a window.
+`--no-sandbox` is needed in containers; drop it on a normal desktop.
+
+Runtime libraries are **not** injected by this shell. The Castlabs Electron
+binary is linked against the host glibc, and exporting nix-store libraries via
+`LD_LIBRARY_PATH` mixes glibc versions (`GLIBC_2.44 not found`). Install the
+Electron system libraries on the host (GTK3, NSS, ALSA, CUPS, X11, GBM, at-spi)
+— for Debian/Ubuntu something like `libgtk-3-0 libnss3 libasound2t64 libcups2t64
+libgbm1 libxss1 libxtst6` — or run the app in a container. On NixOS use
+`programs.nix-ld` or `steam-run`.
 
 The app still needs a working audio device for Discord/Matrix output; headless
 runs are for smoke tests (window loads, no missing-library crash), not for
