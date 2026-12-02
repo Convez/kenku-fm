@@ -14,11 +14,13 @@ export type Guild = {
 
 export interface OutputState {
   guilds: Guild[];
+  matrixRooms: VoiceChannel[];
   outputs: string[];
 }
 
 const initialState: OutputState = {
   guilds: [],
+  matrixRooms: [],
   outputs: ["local"],
 };
 
@@ -28,6 +30,9 @@ export const outputSlice = createSlice({
   reducers: {
     setGuilds: (state, action: PayloadAction<Guild[]>) => {
       state.guilds = action.payload;
+    },
+    setMatrixRooms: (state, action: PayloadAction<VoiceChannel[]>) => {
+      state.matrixRooms = action.payload;
     },
     setOutput: (state, action: PayloadAction<string>) => {
       state.outputs = [action.payload];
@@ -46,7 +51,7 @@ export const outputSlice = createSlice({
   },
 });
 
-export const { setGuilds, setOutput, addOutput, removeOutput } =
+export const { setGuilds, setMatrixRooms, setOutput, addOutput, removeOutput } =
   outputSlice.actions;
 
 export default outputSlice.reducer;

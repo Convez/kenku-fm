@@ -6,6 +6,10 @@ const config = {
     out: "./out",
     icon: "./src/assets/icon",
     appBundleId: "com.kenku.fm",
+    asar: {
+      // LiveKit ships a native N-API addon that cannot be loaded from asar.
+      unpack: "**/*.node",
+    },
   },
   makers: [
     {
@@ -92,7 +96,12 @@ const config = {
     {
       name: "@timfish/forge-externals-plugin",
       config: {
-        externals: ["opusscript", "prism-media", "@snazzah/davey", "zlib-sync"],
+        externals: [
+          "opusscript",
+          "prism-media",
+          "@snazzah/davey",
+          "zlib-sync",
+        ],
         includeDeps: true,
       },
     },

@@ -14,6 +14,11 @@ type Channel =
   | "DISCORD_GUILDS"
   | "DISCORD_CHANNEL_JOINED"
   | "DISCORD_CHANNEL_LEFT"
+  | "MATRIX_READY"
+  | "MATRIX_DISCONNECTED"
+  | "MATRIX_ROOMS"
+  | "MATRIX_ROOM_JOINED"
+  | "MATRIX_ROOM_LEFT"
   | "SHOW_CONTROLS"
   | "BROWSER_VIEW_DID_NAVIGATE"
   | "BROWSER_VIEW_TITLE_UPDATED"
@@ -34,6 +39,11 @@ const validChannels: Channel[] = [
   "DISCORD_GUILDS",
   "DISCORD_CHANNEL_JOINED",
   "DISCORD_CHANNEL_LEFT",
+  "MATRIX_READY",
+  "MATRIX_DISCONNECTED",
+  "MATRIX_ROOMS",
+  "MATRIX_ROOM_JOINED",
+  "MATRIX_ROOM_LEFT",
   "SHOW_CONTROLS",
   "BROWSER_VIEW_DID_NAVIGATE",
   "BROWSER_VIEW_TITLE_UPDATED",
@@ -62,6 +72,28 @@ const api = {
   },
   leaveChannel: (channelId: string) => {
     ipcRenderer.send("DISCORD_LEAVE_CHANNEL", channelId);
+  },
+  connectMatrix: (config: {
+    mode: "homeserver" | "jwtService" | "livekit";
+    homeserverUrl: string;
+    accessToken: string;
+    jwtServiceUrl?: string;
+    livekitUrl?: string;
+    livekitApiKey?: string;
+    livekitApiSecret?: string;
+    livekitRoom?: string;
+    slotId?: string;
+  }) => {
+    ipcRenderer.send("MATRIX_CONNECT", config);
+  },
+  disconnectMatrix: () => {
+    ipcRenderer.send("MATRIX_DISCONNECT");
+  },
+  joinMatrixRoom: (roomId: string) => {
+    ipcRenderer.send("MATRIX_JOIN_ROOM", roomId);
+  },
+  leaveMatrixRoom: (roomId: string) => {
+    ipcRenderer.send("MATRIX_LEAVE_ROOM", roomId);
   },
   createBrowserView: async (
     url: string,

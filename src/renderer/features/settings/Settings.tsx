@@ -27,6 +27,7 @@ import { setStatus } from "../connection/connectionSlice";
 import {
   setDiscordToken,
   setExternalInputsEnabled,
+  setMatrixSetting,
   setMultipleInputsEnabled,
   setMultipleOutputsEnabled,
   setRemoteEnabled,
@@ -34,6 +35,7 @@ import {
   setRemotePort,
   setURLBarEnabled,
   setStreamingMode,
+  MatrixSettings,
   StreamingMode,
 } from "./settingsSlice";
 import { showWindowControls } from "../../common/showWindowControls";
@@ -47,6 +49,46 @@ export function Settings({ open, onClose }: SettingsProps) {
   const connection = useSelector((state: RootState) => state.connection);
   const settings = useSelector((state: RootState) => state.settings);
   const dispatch = useDispatch();
+
+  const [matrixStatus, setMatrixStatus] = useState<
+    "disconnected" | "connecting" | "ready"
+  >("disconnected");
+
+  useEffect(() => {
+    window.kenku.on("MATRIX_READY", () => setMatrixStatus("ready"));
+    window.kenku.on("MATRIX_DISCONNECTED", () =>
+      setMatrixStatus("disconnected")
+    );
+
+    return () => {
+      window.kenku.removeAllListeners("MATRIX_READY");
+      window.kenku.removeAllListeners("MATRIX_DISCONNECTED");
+    };
+  }, []);
+
+  function setMatrixField(key: keyof MatrixSettings, value: string) {
+    dispatch(setMatrixSetting({ key, value }));
+  }
+
+  function handleMatrixConnect() {
+    if (matrixStatus === "ready") {
+      window.kenku.disconnectMatrix();
+      setMatrixStatus("disconnected");
+      return;
+    }
+    setMatrixStatus("connecting");
+    window.kenku.connectMatrix({
+      mode: settings.matrixMode,
+      homeserverUrl: settings.matrixHomeserverUrl,
+      accessToken: settings.matrixAccessToken,
+      jwtServiceUrl: settings.matrixJwtServiceUrl,
+      livekitUrl: settings.matrixLivekitUrl,
+      livekitApiKey: settings.matrixLivekitApiKey,
+      livekitApiSecret: settings.matrixLivekitApiSecret,
+      livekitRoom: settings.matrixLivekitRoom,
+      slotId: settings.matrixSlotId,
+    });
+  }
 
   function handleDiscordTokenChange(e: React.ChangeEvent<HTMLInputElement>) {
     dispatch(setDiscordToken(e.target.value));
@@ -131,6 +173,156 @@ export function Settings({ open, onClose }: SettingsProps) {
       >
         Where do I get my token?
       </Link>
+    </Stack>
+  );
+
+  const matrixSettings = (
+    <Stack spacing={1}>
+      <FormControl size="small" variant="standard">
+        <InputLabel id="matrix-mode-label">Audio transport</InputLabel>
+        <Select
+          labelId="matrix-mode-label"
+          value={settings.matrixMode}
+          onChange={(e: SelectChangeEvent) =>
+            setMatrixField("matrixMode", e.target.value)
+          }
+        >
+          <MenuItem value="homeserver">Homeserver (MSC4195)</MenuItem>
+          <MenuItem value="jwtService">JWT service (/sfu/get)</MenuItem>
+          <MenuItem value="livekit">Direct LiveKit</MenuItem>
+        </Select>
+        <FormHelperText>
+          Tuwunel supports the homeserver mode directly.
+        </FormHelperText>
+      </FormControl>
+      <TextField
+        margin="dense"
+        size="small"
+        label="Homeserver URL"
+        fullWidth
+        variant="standard"
+        placeholder="https://matrix.example.com"
+        value={settings.matrixHomeserverUrl}
+        onChange={(e) => setMatrixField("matrixHomeserverUrl", e.target.value)}
+        disabled={matrixStatus !== "disconnected"}
+      />
+      <TextField
+        margin="dense"
+        size="small"
+        label="Access token"
+        type="password"
+        fullWidth
+        variant="standard"
+        autoComplete="off"
+        InputLabelProps={{ shrink: true }}
+        value={settings.matrixAccessToken}
+        onChange={(e) => setMatrixField("matrixAccessToken", e.target.value)}
+        disabled={matrixStatus !== "disconnected"}
+        helperText="Element: Settings > Help & About > Access Token"
+      />
+      {settings.matrixMode === "jwtService" && (
+        <TextField
+          margin="dense"
+          size="small"
+          label="JWT service URL"
+          fullWidth
+          variant="standard"
+          placeholder="https://matrix-rtc.example.com"
+          value={settings.matrixJwtServiceUrl}
+          onChange={(e) => setMatrixField("matrixJwtServiceUrl", e.target.value)}
+          disabled={matrixStatus !== "disconnected"}
+        />
+      )}
+      {settings.matrixMode !== "jwtService" && (
+        <TextField
+          margin="dense"
+          size="small"
+          label="LiveKit URL (optional)"
+          fullWidth
+          variant="standard"
+          placeholder="wss://livekit.example.com"
+          value={settings.matrixLivekitUrl}
+          onChange={(e) => setMatrixField("matrixLivekitUrl", e.target.value)}
+          disabled={matrixStatus !== "disconnected"}
+          helperText="Leave empty to discover it from /rtc/transports"
+        />
+      )}
+      {settings.matrixMode === "livekit" && (
+        <>
+          <TextField
+            margin="dense"
+            size="small"
+            label="LiveKit API key"
+            fullWidth
+            variant="standard"
+            value={settings.matrixLivekitApiKey}
+            onChange={(e) =>
+              setMatrixField("matrixLivekitApiKey", e.target.value)
+            }
+            disabled={matrixStatus !== "disconnected"}
+          />
+          <TextField
+            margin="dense"
+            size="small"
+            label="LiveKit API secret"
+            type="password"
+            fullWidth
+            variant="standard"
+            autoComplete="off"
+            InputLabelProps={{ shrink: true }}
+            value={settings.matrixLivekitApiSecret}
+            onChange={(e) =>
+              setMatrixField("matrixLivekitApiSecret", e.target.value)
+            }
+            disabled={matrixStatus !== "disconnected"}
+          />
+        </>
+      )}
+      {settings.matrixMode !== "jwtService" && (
+        <>
+          <TextField
+            margin="dense"
+            size="small"
+            label="LiveKit room name (optional)"
+            fullWidth
+            variant="standard"
+            value={settings.matrixLivekitRoom}
+            onChange={(e) => setMatrixField("matrixLivekitRoom", e.target.value)}
+            disabled={matrixStatus !== "disconnected"}
+            helperText="Leave empty to derive it from the Matrix room ID"
+          />
+          <TextField
+            margin="dense"
+            size="small"
+            label="MatrixRTC slot ID"
+            fullWidth
+            variant="standard"
+            value={settings.matrixSlotId}
+            onChange={(e) => setMatrixField("matrixSlotId", e.target.value)}
+            disabled={matrixStatus !== "disconnected"}
+            helperText="Default m.call#ROOM (the room-wide call slot)"
+          />
+        </>
+      )}
+      <Button
+        disabled={
+          matrixStatus === "connecting" ||
+          !settings.matrixHomeserverUrl ||
+          !settings.matrixAccessToken
+        }
+        onClick={handleMatrixConnect}
+        fullWidth
+        variant="outlined"
+        size="small"
+      >
+        {matrixStatus === "connecting" ? (
+          <CircularProgress size={24} />
+        ) : matrixStatus === "ready" ? (
+          "Disconnect"
+        ) : (
+          "Connect"
+        )}
+      </Button>
     </Stack>
   );
 
@@ -360,6 +552,9 @@ export function Settings({ open, onClose }: SettingsProps) {
       <DialogContent>
         <DialogContentText>Discord</DialogContentText>
         {discordSettings}
+        <Divider sx={{ mb: 2 }} />
+        <DialogContentText>Matrix</DialogContentText>
+        {matrixSettings}
         <Divider sx={{ mb: 2 }} />
         <DialogContentText>Remote</DialogContentText>
         {remoteSettings}

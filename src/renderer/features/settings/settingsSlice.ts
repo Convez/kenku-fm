@@ -2,8 +2,21 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 export type ConnectionStatus = "disconnected" | "connecting" | "ready";
 export type StreamingMode = "lowLatency" | "performance";
+export type MatrixMode = "homeserver" | "jwtService" | "livekit";
 
-export interface SettingsState {
+export interface MatrixSettings {
+  matrixMode: MatrixMode;
+  matrixHomeserverUrl: string;
+  matrixAccessToken: string;
+  matrixJwtServiceUrl: string;
+  matrixLivekitUrl: string;
+  matrixLivekitApiKey: string;
+  matrixLivekitApiSecret: string;
+  matrixLivekitRoom: string;
+  matrixSlotId: string;
+}
+
+export interface SettingsState extends MatrixSettings {
   discordToken: string;
   urlBarEnabled: boolean;
   remoteEnabled: boolean;
@@ -17,6 +30,15 @@ export interface SettingsState {
 
 const initialState: SettingsState = {
   discordToken: "",
+  matrixMode: "homeserver",
+  matrixHomeserverUrl: "",
+  matrixAccessToken: "",
+  matrixJwtServiceUrl: "",
+  matrixLivekitUrl: "",
+  matrixLivekitApiKey: "",
+  matrixLivekitApiSecret: "",
+  matrixLivekitRoom: "",
+  matrixSlotId: "m.call#ROOM",
   urlBarEnabled: true,
   remoteEnabled: false,
   remoteAddress: "127.0.0.1",
@@ -58,6 +80,13 @@ export const connectionSlice = createSlice({
     setStreamingMode: (state, action: PayloadAction<StreamingMode>) => {
       state.streamingMode = action.payload;
     },
+    setMatrixSetting: (
+      state,
+      action: PayloadAction<{ key: keyof MatrixSettings; value: string }>
+    ) => {
+      (state as Record<string, unknown>)[action.payload.key] =
+        action.payload.value;
+    },
   },
 });
 
@@ -71,6 +100,7 @@ export const {
   setMultipleInputsEnabled,
   setMultipleOutputsEnabled,
   setStreamingMode,
+  setMatrixSetting,
 } = connectionSlice.actions;
 
 export default connectionSlice.reducer;

@@ -10,6 +10,8 @@ declare const AUDIO_CAPTURE_WINDOW_PRELOAD_WEBPACK_ENTRY: string;
 interface AudioCaptureManagerEvents {
   streamStart: (stream: Readable) => void;
   streamEnd: () => void;
+  pcmStart: (format: { channels: number; sampleRate: number }) => void;
+  pcmData: (data: Buffer) => void;
 }
 
 /**
@@ -162,11 +164,16 @@ export class AudioCaptureManagerMain extends TypedEmitter<AudioCaptureManagerEve
     });
     this._encoder = encoder;
 
+    this.emit("pcmStart", { channels, sampleRate });
+
     // Setup any listener streams
     this.emit("streamStart", encoder);
   };
 
   _handleStreamData = async (data: Buffer) => {
+    // Raw interleaved s16le PCM, consumed by the Matrix/LiveKit output.
+    // The Opus encoder below is only used by the Discord output.
+    this.emit("pcmData", data);
     this._encoder?.write(data);
   };
 

@@ -16,5 +16,7 @@ module.exports = {
     "prism-media": "commonjs2 prism-media",
     "@snazzah/davey": "commonjs2 @snazzah/davey",
     "zlib-sync": "commonjs2 zlib-sync",
+    "@livekit/rtc-node": "commonjs2 @livekit/rtc-node",
+    "livekit-server-sdk": "commonjs2 livekit-server-sdk",
   },
 };

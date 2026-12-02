@@ -14,7 +14,7 @@ import ExpandMore from "@mui/icons-material/ExpandMoreRounded";
 
 import { RootState } from "../../app/store";
 import { useSelector, useDispatch } from "react-redux";
-import { addOutput, removeOutput, setGuilds, setOutput } from "./outputSlice";
+import { addOutput, removeOutput, setGuilds, setMatrixRooms, setOutput } from "./outputSlice";
 
 import { OutputListItem } from "./OutputListItem";
 
@@ -44,28 +44,55 @@ export function OutputListItems() {
       dispatch(addOutput(args[0]));
     });
 
+    window.kenku.on("MATRIX_ROOMS", (args) => {
+      dispatch(setMatrixRooms(args[0]));
+    });
+
+    window.kenku.on("MATRIX_ROOM_JOINED", (args) => {
+      dispatch(addOutput(args[0]));
+    });
+
+    window.kenku.on("MATRIX_ROOM_LEFT", (args) => {
+      dispatch(removeOutput(args[0]));
+    });
+
     return () => {
       window.kenku.removeAllListeners("DISCORD_GUILDS");
       window.kenku.removeAllListeners("DISCORD_CHANNEL_LEFT");
       window.kenku.removeAllListeners("DISCORD_CHANNEL_JOINED");
+      window.kenku.removeAllListeners("MATRIX_ROOMS");
+      window.kenku.removeAllListeners("MATRIX_ROOM_JOINED");
+      window.kenku.removeAllListeners("MATRIX_ROOM_LEFT");
     };
   }, [dispatch]);
+
+  function isMatrixRoom(id: string) {
+    return output.matrixRooms.some((room) => room.id === id);
+  }
+
+  function leaveOutput(id: string) {
+    if (id === "local") {
+      window.kenku.setLoopback(false);
+    } else if (isMatrixRoom(id)) {
+      window.kenku.leaveMatrixRoom(id);
+    } else {
+      window.kenku.leaveChannel(id);
+    }
+  }
 
   function handleChannelChange(channelId: string) {
     if (settings.multipleOutputsEnabled) {
       // Already selected
       if (output.outputs.includes(channelId)) {
         dispatch(removeOutput(channelId));
-        if (channelId === "local") {
-          window.kenku.setLoopback(false);
-        } else {
-          window.kenku.leaveChannel(channelId);
-        }
+        leaveOutput(channelId);
       } else {
         // Not selected
         dispatch(addOutput(channelId));
         if (channelId === "local") {
           window.kenku.setLoopback(true);
+        } else if (isMatrixRoom(channelId)) {
+          window.kenku.joinMatrixRoom(channelId);
         } else {
           // Check if the channel is in the same guild as one already selected
           const channelsToGuild: Record<string, string> = {};
@@ -101,16 +128,13 @@ export function OutputListItems() {
       }
 
       if (prev) {
-        if (prev === "local") {
-          window.kenku.setLoopback(false);
-        } else {
-          // Only leave channel if selecting a different guild
-          window.kenku.leaveChannel(prev);
-        }
+        leaveOutput(prev);
       }
       dispatch(setOutput(channelId));
       if (channelId === "local") {
         window.kenku.setLoopback(true);
+      } else if (isMatrixRoom(channelId)) {
+        window.kenku.joinMatrixRoom(channelId);
       } else {
         window.kenku.joinChannel(channelId);
       }
@@ -180,6 +204,38 @@ export function OutputListItems() {
               ))}
             </List>
           ))}
+          {output.matrixRooms.length > 0 && (
+            <List sx={{ py: 0 }}>
+              <ListItem alignItems="center">
+                <ListItemText
+                  sx={{
+                    backgroundColor: "inherit",
+                    color: "rgba(255, 255, 255, 0.7)",
+                    padding: 0,
+                  }}
+                  primaryTypographyProps={{
+                    sx: {
+                      fontSize: "0.875rem",
+                    },
+                  }}
+                >
+                  Matrix
+                </ListItemText>
+              </ListItem>
+              {output.matrixRooms.map((room) => (
+                <OutputListItem
+                  voiceChannel={room}
+                  selected={output.outputs.includes(room.id)}
+                  tick={
+                    settings.multipleOutputsEnabled &&
+                    output.outputs.includes(room.id)
+                  }
+                  onClick={handleChannelChange}
+                  key={room.id}
+                />
+              ))}
+            </List>
+          )}
         </List>
       </Collapse>
     </>
