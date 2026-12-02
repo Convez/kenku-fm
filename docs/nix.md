@@ -44,7 +44,9 @@ xvfb-run -a yarn start -- --no-sandbox
 xvfb-run -a "./out/Kenku FM-linux-x64/kenku-fm" --no-sandbox
 ```
 
-`--no-sandbox` is needed in containers; drop it on a normal desktop.
+`--no-sandbox` is needed in containers; drop it on a normal desktop. Add
+`--disable-gpu` on a headless host without OpenGL (`libGL.so.1`); Electron logs
+EGL errors otherwise but still runs.
 
 Runtime libraries are **not** injected by this shell. The Castlabs Electron
 binary is linked against the host glibc, and exporting nix-store libraries via
