@@ -1,4 +1,31 @@
 const path = require("path");
+const fs = require("fs");
+
+// The app builds against the Castlabs fork of Electron (Widevine support).
+// That fork publishes binaries under castlabs/electron-releases, but Electron
+// Forge defaults to electron/electron, which 404s for the +wvcus version.
+function electronDownloads() {
+  try {
+    const pkg = JSON.parse(
+      fs.readFileSync(
+        path.join(__dirname, "node_modules", "electron", "package.json"),
+        "utf8"
+      )
+    );
+    if (!pkg.version.includes("+")) {
+      return undefined;
+    }
+    return {
+      mirrorOptions: {
+        mirror:
+          "https://github.com/castlabs/electron-releases/releases/download/",
+        customDir: `v${pkg.version}`,
+      },
+    };
+  } catch {
+    return undefined;
+  }
+}
 
 const config = {
   packagerConfig: {
@@ -6,6 +33,7 @@ const config = {
     out: "./out",
     icon: "./src/assets/icon",
     appBundleId: "com.kenku.fm",
+    download: electronDownloads(),
     asar: {
       // LiveKit ships a native N-API addon that cannot be loaded from asar.
       unpack: "**/*.node",
