@@ -6,10 +6,24 @@ Kenku is an Electron app, so "headless" means Xvfb plus a systemd service.
 
 ```bash
 sudo apt install xvfb
-# Electron runtime libraries, e.g. Debian/Ubuntu:
-sudo apt install libgtk-3-0t64 libnss3 libasound2t64 libcups2t64 \
-  libgbm1 libxss1 libxtst6 libatk-bridge2.0-0t64 libdrm2 libxkbcommon0
+# Electron runtime libraries, Debian/Ubuntu 24.04+ (t64 variants):
+sudo apt install libgtk-3-0t64 libnss3 libnspr4 libasound2t64 libcups2t64 \
+  libgbm1 libdrm2 libxkbcommon0 libxss1 libxtst6 libxdamage1 libxcomposite1 \
+  libxrandr2 libxfixes3 libxext6 libx11-xcb1 libxcb1 libxi6 \
+  libatk-bridge2.0-0t64 libatspi2.0-0t64 libsecret-1-0 libnotify4 libuuid1
 ```
+
+On Ubuntu 22.04 / Debian 12 drop the `t64` suffixes (`libgtk-3-0`,
+`libasound2`, `libcups2`, `libatk-bridge2.0-0`, `libatspi2.0-0`).
+
+Check what is still missing at any time:
+
+```bash
+ldd "/opt/kenku-fm/kenku-fm" | grep "not found"
+```
+
+`libXdamage.so.1` comes from `libxdamage1`, `libXcomposite.so.1` from
+`libxcomposite1`, and so on.
 
 ## Install
 
