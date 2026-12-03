@@ -16,7 +16,13 @@ export interface MatrixSettings {
   matrixSlotId: string;
 }
 
-export interface SettingsState extends MatrixSettings {
+export interface JitsiSettings {
+  jitsiUrl: string;
+  jitsiJwt: string;
+  jitsiDisplayName: string;
+}
+
+export interface SettingsState extends MatrixSettings, JitsiSettings {
   discordToken: string;
   urlBarEnabled: boolean;
   remoteEnabled: boolean;
@@ -39,6 +45,9 @@ const initialState: SettingsState = {
   matrixLivekitApiSecret: "",
   matrixLivekitRoom: "",
   matrixSlotId: "m.call#ROOM",
+  jitsiUrl: "",
+  jitsiJwt: "",
+  jitsiDisplayName: "Kenku FM",
   urlBarEnabled: true,
   remoteEnabled: false,
   remoteAddress: "127.0.0.1",
@@ -87,6 +96,13 @@ export const connectionSlice = createSlice({
       (state as Record<string, unknown>)[action.payload.key] =
         action.payload.value;
     },
+    setJitsiSetting: (
+      state,
+      action: PayloadAction<{ key: keyof JitsiSettings; value: string }>
+    ) => {
+      (state as Record<string, unknown>)[action.payload.key] =
+        action.payload.value;
+    },
   },
 });
 
@@ -101,6 +117,7 @@ export const {
   setMultipleOutputsEnabled,
   setStreamingMode,
   setMatrixSetting,
+  setJitsiSetting,
 } = connectionSlice.actions;
 
 export default connectionSlice.reducer;

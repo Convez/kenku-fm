@@ -27,6 +27,7 @@ import { setStatus } from "../connection/connectionSlice";
 import {
   setDiscordToken,
   setExternalInputsEnabled,
+  setJitsiSetting,
   setMatrixSetting,
   setMultipleInputsEnabled,
   setMultipleOutputsEnabled,
@@ -35,6 +36,7 @@ import {
   setRemotePort,
   setURLBarEnabled,
   setStreamingMode,
+  JitsiSettings,
   MatrixSettings,
   StreamingMode,
 } from "./settingsSlice";
@@ -54,6 +56,8 @@ export function Settings({ open, onClose }: SettingsProps) {
     "disconnected" | "connecting" | "ready"
   >("disconnected");
 
+  const [jitsiStatus, setJitsiStatus] = useState<string>("disconnected");
+
   useEffect(() => {
     window.kenku.on("MATRIX_READY", () => setMatrixStatus("ready"));
     window.kenku.on("MATRIX_DISCONNECTED", () =>
@@ -65,6 +69,32 @@ export function Settings({ open, onClose }: SettingsProps) {
       window.kenku.removeAllListeners("MATRIX_DISCONNECTED");
     };
   }, []);
+
+  useEffect(() => {
+    window.kenku.on("JITSI_STATUS", (args) => setJitsiStatus(args[0]));
+
+    return () => {
+      window.kenku.removeAllListeners("JITSI_STATUS");
+    };
+  }, []);
+
+  function setJitsiField(key: keyof JitsiSettings, value: string) {
+    dispatch(setJitsiSetting({ key, value }));
+  }
+
+  function handleJitsiToggle() {
+    if (jitsiStatus === "joined" || jitsiStatus === "joining") {
+      window.kenku.disconnectJitsi();
+      setJitsiStatus("disconnected");
+      return;
+    }
+    setJitsiStatus("connecting");
+    window.kenku.connectJitsi({
+      url: settings.jitsiUrl,
+      jwt: settings.jitsiJwt || undefined,
+      displayName: settings.jitsiDisplayName || "Kenku FM",
+    });
+  }
 
   function setMatrixField(key: keyof MatrixSettings, value: string) {
     dispatch(setMatrixSetting({ key, value }));
@@ -326,6 +356,66 @@ export function Settings({ open, onClose }: SettingsProps) {
     </Stack>
   );
 
+  const jitsiSettings = (
+    <Stack spacing={1}>
+      <TextField
+        margin="dense"
+        size="small"
+        label="Jitsi room URL"
+        fullWidth
+        variant="standard"
+        placeholder="https://meet.jit.si/MyRoom"
+        value={settings.jitsiUrl}
+        onChange={(e) => setJitsiField("jitsiUrl", e.target.value)}
+        disabled={jitsiStatus === "joined" || jitsiStatus === "joining"}
+        helperText="The full URL of the room you join in Element"
+      />
+      <TextField
+        margin="dense"
+        size="small"
+        label="Display name"
+        fullWidth
+        variant="standard"
+        value={settings.jitsiDisplayName}
+        onChange={(e) => setJitsiField("jitsiDisplayName", e.target.value)}
+        disabled={jitsiStatus === "joined" || jitsiStatus === "joining"}
+      />
+      <TextField
+        margin="dense"
+        size="small"
+        label="JWT (optional)"
+        type="password"
+        fullWidth
+        variant="standard"
+        autoComplete="off"
+        InputLabelProps={{ shrink: true }}
+        value={settings.jitsiJwt}
+        onChange={(e) => setJitsiField("jitsiJwt", e.target.value)}
+        disabled={jitsiStatus === "joined" || jitsiStatus === "joining"}
+        helperText="Only for deployments that require token auth"
+      />
+      <Button
+        disabled={
+          jitsiStatus === "connecting" ||
+          !settings.jitsiUrl
+        }
+        onClick={handleJitsiToggle}
+        fullWidth
+        variant="outlined"
+        size="small"
+      >
+        {jitsiStatus === "connecting" || jitsiStatus === "joining"
+          ? "Connecting…"
+          : jitsiStatus === "joined"
+            ? "Leave call"
+            : "Join Jitsi"}
+      </Button>
+      <Typography variant="caption" color="text.secondary" textAlign="center">
+        Status: {jitsiStatus}
+      </Typography>
+    </Stack>
+  );
+
   function handleRemoteToggle() {
     const enabled = !settings.remoteEnabled;
     if (enabled) {
@@ -555,6 +645,9 @@ export function Settings({ open, onClose }: SettingsProps) {
         <Divider sx={{ mb: 2 }} />
         <DialogContentText>Matrix</DialogContentText>
         {matrixSettings}
+        <Divider sx={{ mb: 2 }} />
+        <DialogContentText>Jitsi</DialogContentText>
+        {jitsiSettings}
         <Divider sx={{ mb: 2 }} />
         <DialogContentText>Remote</DialogContentText>
         {remoteSettings}

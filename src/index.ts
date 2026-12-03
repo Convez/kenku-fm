@@ -21,6 +21,13 @@ declare const MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY: string;
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 let window: BrowserWindow | null = null;
 
+// The hidden Jitsi renderer runs an AudioContext fed by IPC; it has no user
+// gesture to unlock playback.
+app.commandLine.appendSwitch(
+  "autoplay-policy",
+  "no-user-gesture-required",
+);
+
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (require("electron-squirrel-startup")) {
   // eslint-disable-line global-require

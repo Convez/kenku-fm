@@ -19,6 +19,8 @@ type Channel =
   | "MATRIX_ROOMS"
   | "MATRIX_ROOM_JOINED"
   | "MATRIX_ROOM_LEFT"
+  | "JITSI_STATUS"
+  | "JITSI_ERROR"
   | "SHOW_CONTROLS"
   | "BROWSER_VIEW_DID_NAVIGATE"
   | "BROWSER_VIEW_TITLE_UPDATED"
@@ -44,6 +46,8 @@ const validChannels: Channel[] = [
   "MATRIX_ROOMS",
   "MATRIX_ROOM_JOINED",
   "MATRIX_ROOM_LEFT",
+  "JITSI_STATUS",
+  "JITSI_ERROR",
   "SHOW_CONTROLS",
   "BROWSER_VIEW_DID_NAVIGATE",
   "BROWSER_VIEW_TITLE_UPDATED",
@@ -94,6 +98,16 @@ const api = {
   },
   leaveMatrixRoom: (roomId: string) => {
     ipcRenderer.send("MATRIX_LEAVE_ROOM", roomId);
+  },
+  connectJitsi: (config: {
+    url: string;
+    jwt?: string;
+    displayName?: string;
+  }) => {
+    ipcRenderer.send("JITSI_CONNECT", config);
+  },
+  disconnectJitsi: () => {
+    ipcRenderer.send("JITSI_DISCONNECT");
   },
   createBrowserView: async (
     url: string,

@@ -7,6 +7,7 @@ Kenku FM is a desktop application for Windows, MacOS and Linux designed to be th
 - Use the Kenku Player interface to share your **local music** and sound effects to your discord calls.
 - Use the built in web browser to share audio from your favourite websites like **YouTube** and **Spotify**.
 - Share the same audio into **Element Web / Matrix group calls** through a LiveKit SFU (see [docs/matrix.md](./docs/matrix.md)).
+- Join **Jitsi** conferences as an audio-only participant (see [docs/jitsi.md](./docs/jitsi.md)).
 - Trigger and control sounds with the Kenku FM plugin for the **Elgato Stream Deck**.
 - If you already have a **virtual audio cable** setup use Kenku FM as an easy way to connect to Discord with your existing software.
 
@@ -25,6 +26,13 @@ Open **Settings → Matrix**, choose **Direct LiveKit** (works with Tuwunel) or 
 JWT service, connect, then pick a room from the Output list.
 
 Full setup and troubleshooting: [docs/matrix.md](./docs/matrix.md).
+
+## Jitsi
+
+Kenku can join an external Jitsi room as an audio-only participant: paste the
+room URL in **Settings → Jitsi** and press **Join Jitsi**.
+
+See [docs/jitsi.md](./docs/jitsi.md).
 
 ## Docs
 
