@@ -47,14 +47,20 @@ The UI still exists (inside Xvfb). Configure it once through VNC / X forwarding:
 
 Settings persist in `~/.config/Kenku FM/`.
 
-## Important: reconnects
+## Reconnects
 
-The service restarts the app, but **Matrix and Jitsi connections are not
-restored automatically on launch** — only the Discord token reconnects on its
-own. After a reboot you need to open the UI once and press Connect / Join again.
+The service restarts the app, and the app restores sessions when the matching
+toggles are enabled:
 
-If this matters for an unattended deployment, the next step is a
-"connect on launch" toggle in Settings. That is not implemented yet.
+- **Settings → Matrix → Connect and rejoin rooms on launch** — connects with the
+  saved settings and rejoins the Matrix rooms that were selected as outputs.
+- **Settings → Jitsi → Join on launch** — rejoins the configured Jitsi room.
+
+Both are off by default. Matrix connection failures at boot are retried every
+15 seconds (up to 10 times); an explicit Disconnect in the UI is respected.
+
+Selected outputs are persisted, so the Matrix room choice survives restarts.
+Discord already reconnects from the saved token.
 
 ## Updating
 

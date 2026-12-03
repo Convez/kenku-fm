@@ -8,6 +8,7 @@ import Alert from "@mui/material/Alert";
 import { ActionDrawer } from "../common/ActionDrawer";
 
 import { Tabs } from "../features/tabs/Tabs";
+import { useAutoConnect } from "../features/settings/useAutoConnect";
 
 import icon from "../../assets/icon.svg";
 
@@ -26,6 +27,8 @@ const WallPaper = styled("div")({
 });
 
 export function App() {
+  useAutoConnect();
+
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
   const [fatalError, setFatalError] = useState<string>();

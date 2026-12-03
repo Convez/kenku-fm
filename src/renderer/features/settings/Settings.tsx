@@ -27,7 +27,9 @@ import { setStatus } from "../connection/connectionSlice";
 import {
   setDiscordToken,
   setExternalInputsEnabled,
+  setJitsiAutoJoin,
   setJitsiSetting,
+  setMatrixAutoConnect,
   setMatrixSetting,
   setMultipleInputsEnabled,
   setMultipleOutputsEnabled,
@@ -353,6 +355,18 @@ export function Settings({ open, onClose }: SettingsProps) {
           "Connect"
         )}
       </Button>
+      <FormControlLabel
+        control={
+          <Switch
+            size="small"
+            checked={settings.matrixAutoConnect}
+            onChange={(e) =>
+              dispatch(setMatrixAutoConnect(e.target.checked))
+            }
+          />
+        }
+        label="Connect and rejoin rooms on launch"
+      />
     </Stack>
   );
 
@@ -413,6 +427,18 @@ export function Settings({ open, onClose }: SettingsProps) {
       <Typography variant="caption" color="text.secondary" textAlign="center">
         Status: {jitsiStatus}
       </Typography>
+      <FormControlLabel
+        control={
+          <Switch
+            size="small"
+            checked={settings.jitsiAutoJoin}
+            onChange={(e) =>
+              dispatch(setJitsiAutoJoin(e.target.checked))
+            }
+          />
+        }
+        label="Join on launch"
+      />
     </Stack>
   );
 

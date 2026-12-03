@@ -62,7 +62,7 @@ const persistConfig = {
   key: "root",
   version: 4,
   storage,
-  whitelist: ["bookmarks", "settings"],
+  whitelist: ["bookmarks", "settings", "output"],
   migrate: createMigrate(migrations, { debug: false }),
 };
 
