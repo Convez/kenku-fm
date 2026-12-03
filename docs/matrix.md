@@ -18,6 +18,11 @@ Step 2 is the part that is easy to miss. Element Call only renders — and only
 plays audio from — LiveKit participants whose identity matches a MatrixRTC
 member. A bare LiveKit token connects fine but stays silent.
 
+The same path works for **voice and video calls**: Element Call uses one
+room-wide MatrixRTC slot (`m.call#ROOM`) for both, and Kenku publishes an
+audio-only microphone track. It joins a video call as a participant without a
+camera.
+
 The LiveKit room name is derived from the Matrix room and slot:
 
 ```
