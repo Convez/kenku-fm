@@ -9,7 +9,8 @@
     "package": "env-cmd electron-forge package",
     "make": "env-cmd electron-forge make",
     "publish": "env-cmd electron-forge publish",
-    "lint": "eslint --ext .ts,.tsx ."
+    "lint": "eslint --ext .ts,.tsx .",
+    "matrix-bot": "node scripts/matrix-control-bot.js"
   },
   "keywords": [],
   "author": {
