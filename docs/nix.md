@@ -15,6 +15,35 @@ yarn start
 `devShells.ci` is the same shell with `CI=1` and `ELECTRON_ENABLE_LOGGING=1`,
 for non-interactive use: `nix develop .#ci -c yarn lint`.
 
+## Building (`nix run .#build`)
+
+```bash
+nix run .#build          # from the checkout root
+# equivalent to ./scripts/build-linux.sh, which re-enters `nix develop` itself
+```
+
+Both run `scripts/build-linux.sh`, which preflights the checkout before
+invoking `electron-forge package`:
+
+1. **node_modules freshness** — if `node_modules/.yarn-integrity` is missing or
+   older than `package.json`/`yarn.lock`, it runs
+   `yarn install --frozen-lockfile` first.
+2. **Forge version** — if `node_modules/@electron-forge/cli` is missing or its
+   major version is below 7, it exits with a "stale or incomplete checkout"
+   error naming the expected commits (`23eb545`, `33fb1c0`, `8d796c6`,
+   `1275a0e`) instead of Forge 6's misleading
+   `You must depend on "electron-prebuilt-compile"` message.
+3. **Electron fork** — the installed `electron` version must contain `+`
+   (castlabs `37.6.0+wvcus`). If the package is present but the binary is not,
+   it runs `node node_modules/electron/install.js` once and re-checks.
+
+The Nix app supplies Node 22, yarn, git, python3, make, gcc and pkg-config on
+`PATH`, and runs the script in the current directory (not from the Nix store
+copy), so `node_modules/` and `out/` stay in your checkout.
+
+The dev shell prints a one-line warning when `node_modules/@electron-forge/cli`
+is missing or older than v7.
+
 ## `--ignore-scripts`
 
 `yarn install --ignore-scripts` skips every lifecycle script. That is what you

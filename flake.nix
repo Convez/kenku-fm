@@ -48,6 +48,10 @@
         shellHook = ''
           echo "kenku-fm dev shell"
           echo "  node $(node --version)  yarn $(yarn --version)"
+          if [ ! -f node_modules/@electron-forge/cli/package.json ] || \
+             [ "$(node -p 'require("./node_modules/@electron-forge/cli/package.json").version.split(".")[0]' 2>/dev/null || echo 0)" -lt 7 ]; then
+            echo "  warning: node_modules missing or Electron Forge <7 — stale checkout? run 'yarn install --frozen-lockfile'"
+          fi
           if [ "$(uname -s)" = Linux ]; then
             echo "  headless: xvfb-run -a yarn start -- --no-sandbox"
           fi
@@ -55,8 +59,41 @@
         '';
       } // extraEnv);
 
+      # `nix run .#build`: same script as scripts/build-linux.sh, with the
+      # Node 22 toolchain on PATH. It runs from the current directory on
+      # purpose (not from the store copy) so node_modules and out/ stay in the
+      # checkout and `yarn install` can write there.
+      mkBuildApp = pkgs: pkgs.writeShellApplication {
+        name = "kenku-fm-build";
+        runtimeInputs = commonInputs pkgs;
+        text = ''
+          if [ ! -f scripts/build-linux.sh ]; then
+            echo "error: run 'nix run .#build' from the kenku-fm checkout root" >&2
+            exit 1
+          fi
+          export KENKU_BUILD_NO_NIX=1
+          exec ./scripts/build-linux.sh
+        '';
+      };
+
     in
     {
+      packages = forAllSystems (pkgs: {
+        default = mkBuildApp pkgs;
+        build = mkBuildApp pkgs;
+      });
+
+      apps = forAllSystems (pkgs: {
+        build = {
+          type = "app";
+          program = "${mkBuildApp pkgs}/bin/kenku-fm-build";
+        };
+        default = {
+          type = "app";
+          program = "${mkBuildApp pkgs}/bin/kenku-fm-build";
+        };
+      });
+
       devShells = forAllSystems (pkgs: {
         default = mkShell pkgs { };
 
