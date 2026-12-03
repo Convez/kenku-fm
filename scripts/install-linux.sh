@@ -38,7 +38,7 @@ sudo tee /usr/share/applications/kenku-fm.desktop >/dev/null <<EOF
 [Desktop Entry]
 Type=Application
 Name=Kenku FM
-Comment=Share tabletop audio into Discord and Matrix
+Comment=Share tabletop audio into Discord, Matrix and Jitsi
 Exec=$BIN %U
 Icon=kenku-fm
 Terminal=false

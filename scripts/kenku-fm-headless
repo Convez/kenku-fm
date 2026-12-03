@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Headless launcher for Kenku FM (server / no display).
+#
+# Requires xvfb (Debian/Ubuntu: sudo apt install xvfb).
+# Override the binary with KENKU_BIN=/path/to/kenku-fm.
+set -euo pipefail
+
+BIN="${KENKU_BIN:-/opt/kenku-fm/kenku-fm}"
+
+if [ ! -x "$BIN" ]; then
+  echo "Kenku binary not found or not executable: $BIN" >&2
+  exit 1
+fi
+
+exec xvfb-run -a "$BIN" --no-sandbox --disable-gpu "$@"

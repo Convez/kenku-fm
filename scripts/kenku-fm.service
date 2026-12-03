@@ -1,0 +1,28 @@
+# Kenku FM — headless systemd user service.
+#
+# Install:
+#   sudo install -m 755 scripts/kenku-fm-headless /usr/local/bin/kenku-fm-headless
+#   mkdir -p ~/.config/systemd/user
+#   cp scripts/kenku-fm.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now kenku-fm
+#   loginctl enable-linger "$USER"     # start at boot without logging in
+#
+# Logs: journalctl --user -u kenku-fm -f
+
+[Unit]
+Description=Kenku FM (headless)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/kenku-fm-headless
+Restart=on-failure
+RestartSec=5
+
+# Chromium's audio backend (only needed if you use external inputs/loopback).
+Environment=PULSE_SERVER=unix:/run/user/%U/pulse/native
+
+[Install]
+WantedBy=default.target
